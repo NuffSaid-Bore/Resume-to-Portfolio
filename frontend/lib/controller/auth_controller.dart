@@ -1,3 +1,4 @@
+import 'package:SeeView/models/userModel.dart';
 import 'package:SeeView/utils/SecureStorageService.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,8 @@ import '../services/api_client.dart';
 final authControllerProvider = AsyncNotifierProvider<AuthController, bool>(
   AuthController.new,
 );
+
+final userProvider = StateProvider<UserModel?>((ref) => null);
 
 final authTokenProvider = StateProvider<String?>((ref) => null);
 final userRoleProvider = StateProvider<String?>((ref) => null);
@@ -27,7 +30,6 @@ class AuthController extends AsyncNotifier<bool> {
     // 1. Read from storage
     final token = await SecureStorageService.readToken();
     final role = await SecureStorageService.readRole();
-    
 
     if (token == null || token.isEmpty) return false;
 
@@ -37,10 +39,17 @@ class AuthController extends AsyncNotifier<bool> {
 
     // 3. Validate with the backend using the new dioProvider
     try {
-      
       final response = await _dio.get('/auth/validate-session');
 
       if (response.statusCode == 200) {
+        final userData = response.data['user']; // Nested key
+        if (userData != null) {
+          ref.read(userProvider.notifier).state = UserModel(
+            username: userData['username'].toString(),
+            email: userData['email'].toString(),
+            role: userData['role']?.toString() ?? 'USER',
+          );
+        }
         return true; // Authenticated!
       } else {
         throw Exception("Invalid Session");
@@ -57,12 +66,19 @@ class AuthController extends AsyncNotifier<bool> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final result = await _authService.login(email, password);
-      
+
       if (!result.success || result.data == null) {
         throw Exception(result.message);
       }
-
       final tokens = result.data!;
+
+      if (tokens.username != null) {
+        ref.read(userProvider.notifier).state = UserModel(
+          username: tokens.username!,
+          email: tokens.email ?? '',
+          role: tokens.role,
+        );
+      }
       await _persistAuthData(
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
@@ -78,12 +94,12 @@ class AuthController extends AsyncNotifier<bool> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final result = await _authService.register(username, email, password);
-      
+
       if (!result.success) {
         throw Exception(result.message);
       }
-      
-      return false; 
+
+      return false;
     });
   }
 
@@ -91,7 +107,7 @@ class AuthController extends AsyncNotifier<bool> {
   Future<void> logout() async {
     final refreshToken = await SecureStorageService.readRefreshToken();
     state = const AsyncValue.loading();
-    
+
     // Attempt to notify backend, but don't let it block local logout
     try {
       if (refreshToken != null) {
@@ -109,13 +125,13 @@ class AuthController extends AsyncNotifier<bool> {
 
   /// HELPER: Save everything
   Future<void> _persistAuthData({
-    required String accessToken, 
-    required String refreshToken, 
-    required String role
+    required String accessToken,
+    required String refreshToken,
+    required String role,
   }) async {
     ref.read(authTokenProvider.notifier).state = accessToken;
     ref.read(userRoleProvider.notifier).state = role;
-    
+
     await SecureStorageService.saveToken(accessToken);
     await SecureStorageService.saveRefreshToken(refreshToken);
     await SecureStorageService.saveRole(role);
@@ -125,6 +141,7 @@ class AuthController extends AsyncNotifier<bool> {
   Future<void> _clearAuthData() async {
     ref.read(authTokenProvider.notifier).state = null;
     ref.read(userRoleProvider.notifier).state = null;
+    ref.read(userProvider.notifier).state = null;
     await SecureStorageService.deleteToken();
     await SecureStorageService.deleteRefreshToken();
     await SecureStorageService.deleteRole();
@@ -151,7 +168,7 @@ Future<bool> refreshToken(Ref ref) async {
 
     // Update state
     ref.read(authTokenProvider.notifier).state = newAccess;
-    
+
     // Update Storage
     await SecureStorageService.saveToken(newAccess);
     await SecureStorageService.saveRefreshToken(newRefresh);
@@ -166,4 +183,3 @@ Future<bool> refreshToken(Ref ref) async {
     return false;
   }
 }
-

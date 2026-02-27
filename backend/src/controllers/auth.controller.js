@@ -81,7 +81,11 @@ export const login = async (req, res) => {
   res.json({
     accessToken,
     refreshToken,
-    role: user.role
+    role: user.role,
+    user: { 
+      username: user.username,
+      email: user.email,
+    }
   });
 };
 

@@ -1,5 +1,7 @@
 import 'package:SeeView/controller/auth_controller.dart';
+import 'package:SeeView/core/constants.dart';
 import 'package:SeeView/providers/upload_provider.dart';
+import 'package:SeeView/screens/admin/dashboard/components/header.dart';
 import 'package:SeeView/services/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:SeeView/models/dropped_file.dart';
@@ -38,12 +40,25 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
 
+    final authState = ref.watch(authControllerProvider);
+    final isLoggedIn = authState.value ?? false;
+
     return Scaffold(
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SizedBox(height: screenHeight * 0.15),
+            if (isLoggedIn)
+               Padding(
+                padding: EdgeInsets.only(
+                  left: defaultPadding,
+                  right: defaultPadding,
+                  bottom: 0,
+                  top: 0,
+                ),
+                child: Header(title: Image.asset("assets/images/logo.png")),
+              ),
+            SizedBox(height: screenHeight * 0.05),
             SizedBox(
               height: screenHeight * 0.70,
               width: double.infinity,
