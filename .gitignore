@@ -1,0 +1,28 @@
+.vscode/
+
+# Ignore node_modules in SeeView
+SeeView/node_modules/
+SeeView/.dart_tool/
+SeeView/.idea/
+SeeView/.vscode/
+SeeView/build/
+
+# Ignore node_modules in  backend
+backend/node_modules/
+
+# Ignore environment files
+backend/.env
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Build output (optional, depending on your setup)
+SeeView/dist/
+backend/dist/
